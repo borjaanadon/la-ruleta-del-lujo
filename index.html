@@ -253,10 +253,10 @@ const SFX={
   drumroll(on){if(on){if(this.drum||muted)return;this.drum=setInterval(()=>{const t=audio().currentTime;noise(t,.05,.25,180,.7,'lowpass');noise(t,.04,.12,1200,1);},55);}else{clearInterval(this.drum);this.drum=null;}}
 };
 
-/* ================= SPEECH / HOST ================= */
-let voice=null;
-function pickVoice(){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/es[-_]ES/i.test(v.lang)&&/(jorge|pablo|alvaro|diego|male|enrique)/i.test(v.name))||vs.find(v=>/es[-_]ES/i.test(v.lang))||vs.find(v=>/^es/i.test(v.lang))||null;}
-if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+/* ================= VOICE (ElevenLabs, pregrabada) ================= */
+const VO_LINES=["¡Lo ha abierto! ¡El público enloquece! Bueno, el público son dos señoras y un perro, pero enloquecen.", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡ENHORABUENA, ERES MILLONARIO!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. Arroz. Mucho arroz. ¡Y bien acompañado! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras."];
+const VO={};let voLoading=null,voSrc=null;
+function loadVoices(){if(voLoading)return voLoading;const a=audio();voLoading=Promise.all(VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej))).then(buf=>{VO[t]=buf;}).catch(()=>{})));return voLoading;}
 const sayEl=document.getElementById('say'),bubble=document.getElementById('bubble'),mouth=document.getElementById('mouth'),hostEl=document.getElementById('host');
 const M_OPEN="M66 112 Q80 134 94 112 Q80 116 66 112 Z",M_SMILE="M66 114 Q80 120 94 114 Q80 122 66 114 Z",M_MID="M66 113 Q80 126 94 113 Q80 118 66 113 Z";
 let sayToken=0,mouthTimer=null;
@@ -266,15 +266,13 @@ function say(text,{speak=true,excited=false}={}){
   hostEl.classList.toggle('excited',excited);
   bubble.classList.remove('pop');void bubble.offsetWidth;bubble.classList.add('pop');
   sayEl.textContent='';talk(true);
-  let spoken=Promise.resolve();
-  if(speak&&!muted&&'speechSynthesis' in window&&AC){
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text.replace(/[🎉🥘🏎️💥😱👏🔥💸😂🤔🙃]/gu,''));
-    if(voice)u.voice=voice;u.lang='es-ES';u.rate=excited?1.12:1.05;u.pitch=excited?1.25:1.05;
-    spoken=new Promise(r=>{u.onend=r;u.onerror=r;setTimeout(r,text.length*65+700);});
-    speechSynthesis.speak(u);
+  let spoken=Promise.resolve(),dur=0;
+  if(voSrc){try{voSrc.stop();}catch(e){}voSrc=null;}
+  if(speak&&!muted&&AC&&VO[text]){
+    const src=AC.createBufferSource();src.buffer=VO[text];const g=AC.createGain();g.gain.value=1.6;src.connect(g);g.connect(master);
+    dur=VO[text].duration;voSrc=src;spoken=new Promise(r=>{src.onended=r;});src.start();
   }
-  const typed=new Promise(r=>{let i=0;const iv=setInterval(()=>{if(my!==sayToken){clearInterval(iv);return r();}sayEl.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(iv);r();}},24);});
+  const typed=new Promise(r=>{let i=0;const iv=setInterval(()=>{if(my!==sayToken){clearInterval(iv);return r();}sayEl.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(iv);r();}},dur?Math.max(15,Math.min(45,dur*1000/text.length*.85)):24);});
   return Promise.all([typed,spoken]).then(()=>{if(my===sayToken)talk(false);});
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -287,10 +285,10 @@ const envEl=document.getElementById('env');
 say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! Tienes un sobre a tu nombre. Ábrelo, que no muerde. Creo.',{speak:false});
 let opened=false;
 envEl.addEventListener('click',async()=>{
-  if(opened)return;opened=true;audio();
+  if(opened)return;opened=true;audio();loadVoices();
   envEl.classList.add('opened');SFX.whoosh();
-  say('¡Lo ha abierto! ¡El público enloquece! Bueno, el público son dos señoras y un perro, pero enloquecen.',{excited:true});
-  await wait(2300);
+  await Promise.race([loadVoices(),wait(1500)]);
+  await Promise.all([say('¡Lo ha abierto! ¡El público enloquece! Bueno, el público son dos señoras y un perro, pero enloquecen.',{excited:true}),wait(2300)]);
   flash();SFX.boom();
   document.getElementById('s-env').classList.add('hidden');
   const sw=document.getElementById('s-wheel');sw.classList.remove('hidden');sw.classList.add('show');
@@ -415,7 +413,7 @@ function cf(){cctx.clearRect(0,0,cc.width,cc.height);parts=parts.filter(p=>p.y<c
   raf=parts.length?requestAnimationFrame(cf):null;if(!raf)cctx.clearRect(0,0,cc.width,cc.height);}
 
 /* ================= MUTE ================= */
-document.getElementById('mute').addEventListener('click',e=>{muted=!muted;e.target.textContent=muted?'🔇':'🔊';if(muted){'speechSynthesis' in window&&speechSynthesis.cancel();SFX.drumroll(false);}});
+document.getElementById('mute').addEventListener('click',e=>{muted=!muted;e.target.textContent=muted?'🔇':'🔊';if(muted){if(voSrc){try{voSrc.stop()}catch(e){}}SFX.drumroll(false);}});
 document.fonts&&document.fonts.ready.then(()=>{resize();});
 </script>
 </body>
