@@ -261,10 +261,10 @@ const SFX={
 };
 
 /* ================= VOICE (ElevenLabs, pregrabada) ================= */
-const VO_LINES=["¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son trece gorilas... ¡pero enloquecen!", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡NO ME LO PUEDO CREER!! ¡¡QUE ALGUIEN LE TRAIGA LAS LLAVES!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. ¡Algo muchísimo mejor: cocinar con Borja! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras."];
-const VO={},VOP={};let voSrc=null;
+const VO_LINES=["¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son doce gorilas y un notario... ¡pero enloquecen!", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un misterioso PREMIO SORPRESA que nadie sabe lo que es. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡NO ME LO PUEDO CREER!! ¡¡QUE ALGUIEN LE TRAIGA LAS LLAVES!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡UN CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. ¡Algo muchísimo mejor: cocinar con Borja! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras.", "¡¡PREMIO SORPRESA!! ¿Y qué será el premio sorpresa? ¡Redoble, por favor!"];
+const VO_VER='5';const VO={},VOP={};let voSrc=null;
 // descarga los audios nada más cargar la página (no necesita clic); se decodifican al primer clic
-const VO_RAW=VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
+const VO_RAW=VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3?v='+VO_VER).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
 function loadVoices(){const a=audio();VO_LINES.forEach((t,i)=>{if(!VOP[t])VOP[t]=VO_RAW[i].then(b=>b?new Promise((res)=>a.decodeAudioData(b,res,()=>res(null))):null).then(buf=>{if(buf)VO[t]=buf;return buf;});});}
 async function voiceFor(t){if(VO[t])return VO[t];if(!VOP[t])return null;return Promise.race([VOP[t],wait(6000).then(()=>null)]);}
 const sayEl=document.getElementById('say'),bubble=document.getElementById('bubble'),mouth=document.getElementById('mouth'),hostEl=document.getElementById('host');
@@ -298,7 +298,7 @@ let opened=false;
 envEl.addEventListener('click',async()=>{
   if(opened)return;opened=true;audio();loadVoices();
   envEl.classList.add('opened');SFX.whoosh();
-  const p0=say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son trece gorilas... ¡pero enloquecen!',{excited:true});
+  const p0=say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son doce gorilas y un notario... ¡pero enloquecen!',{excited:true});
   await wait(4200);
   flash();SFX.boom();
   document.getElementById('s-env').classList.add('hidden');
@@ -308,7 +308,7 @@ envEl.addEventListener('click',async()=>{
   await Promise.all([p0,wait(3200)]);
   document.body.classList.remove('party');
   await say('Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...');
-  await say('...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!');
+  await say('...y un misterioso PREMIO SORPRESA que nadie sabe lo que es. ¡Pulsa el botón y que decida el destino!');
   document.getElementById('spin').disabled=false;
 });
 function flash(){const f=document.getElementById('flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');}
@@ -322,7 +322,7 @@ const PRIZES=[
   {e:'🪙',t:['LINGOTE','DE ORO'],c:['#ffb300','#c77800'],dark:true},
   {e:'🌴',t:['VIAJE A','MALDIVAS'],c:['#ff6a00','#b84300']},
   {e:'🚁',t:['HELICÓPTERO','PRIVADO'],c:['#e91e8c','#9c0059']},
-  {e:'🥘',t:['CURSO DE','COCINA CON','BORJA'],c:['#f5ecd7','#d9c9a3'],dark:true,humble:true},
+  {e:'🎁',t:['PREMIO','SORPRESA'],c:['#2b0a55','#0d0020'],gold:true},
 ];
 const N=PRIZES.length,S=Math.PI*2/N,COOK=7,PORSCHE=0;
 const cv=document.getElementById('wheel'),cx=cv.getContext('2d');
@@ -351,7 +351,7 @@ function draw(){
     cx.save();cx.rotate(a0+S/2);cx.textAlign='right';cx.textBaseline='middle';
     const fs=R*(p.t.length>2?.072:.085);
     cx.font=`${R*.13}px serif`;cx.fillText(p.e,R*.95,0);
-    cx.font=`900 ${fs}px Nunito, sans-serif`;cx.fillStyle=p.dark?'#3a1a00':'#fff';
+    cx.font=`900 ${fs}px Nunito, sans-serif`;cx.fillStyle=p.gold?'#ffd54a':(p.dark?'#3a1a00':'#fff');
     cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=p.dark?0:4;
     const lh=fs*1.05,y0=-(p.t.length-1)*lh/2;
     p.t.forEach((s,k)=>cx.fillText(s,R*.76,y0+k*lh));
@@ -372,7 +372,7 @@ function animate(from,to,dur,ease){return new Promise(res=>{const t0=performance
 const easeOutQuart=k=>1-Math.pow(1-k,4), easeInOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 function prizeAt(r){const local=((-r)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return Math.floor(local/S);}
 
-let spins=0;
+let spins=0,revealed=false;
 async function spin(){
   if(spinning)return;spinning=true;spins++;audio();
   const btn=document.getElementById('spin');btn.disabled=true;
@@ -410,15 +410,23 @@ async function spin(){
   const wob=rot;
   await animate(wob,wob-0.05*S,500,easeInOut);
   await animate(rot,wob+0.57*S,2600,easeInOut);
-  // final
-  SFX.wahwah();
-  await wait(1500);
-  flash();SFX.fanfare();SFX.applause(4);document.body.classList.add('party');winIdx=COOK;winFlash=.01;
-  confettiBurst();
+  // final: cae en el PREMIO SORPRESA y se desvela
+  winIdx=COOK;winFlash=.01;
+  if(!revealed){
+    SFX.sting();hostEl.classList.add('excited');
+    await say('¡¡PREMIO SORPRESA!! ¿Y qué será el premio sorpresa? ¡Redoble, por favor!',{excited:true});
+    banner.style.fontSize='';banner.innerHTML='🎁<br>¿¿...??';banner.classList.remove('crash');void banner.offsetWidth;banner.classList.add('on');
+    SFX.drumroll(true);await wait(2600);SFX.drumroll(false);
+    PRIZES[COOK]={e:'🥘',t:['CURSO DE','COCINA CON','BORJA'],c:['#fff1b8','#ffb300'],dark:true};revealed=true;
+  }
+  banner.style.fontSize='clamp(30px,10vw,70px)';banner.innerHTML='🥘<br>¡CURSO DE<br>COCINA CON<br>BORJA!';banner.classList.remove('crash');void banner.offsetWidth;banner.classList.add('on');
+  flash();SFX.boom();SFX.fanfare();SFX.applause(4);document.body.classList.add('party');
+  confettiBurst();hostEl.classList.add('excited');
   document.getElementById('stage').classList.add('shake');setTimeout(()=>document.getElementById('stage').classList.remove('shake'),600);
-  await say('¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.',{excited:true});
+  await say('¡¡¡UN CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.',{excited:true});
   await say(spins===1?'Ni Porsche, ni Marbella, ni Rolex. ¡Algo muchísimo mejor: cocinar con Borja! ¡Un aplauso!':'Te lo dije. El destino es el destino. Y el destino huele a sofrito.',{excited:true});
   await wait(400);
+  banner.classList.remove('on');
   document.getElementById('prize').classList.add('on');
   hostEl.classList.remove('excited');document.body.classList.remove('party');
   spinning=false;
