@@ -256,14 +256,19 @@ const SFX={
 
 /* ================= VOICE (ElevenLabs, pregrabada) ================= */
 const VO_LINES=["¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son dos señoras y un perro... ¡pero enloquecen!", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡ENHORABUENA, ERES MILLONARIO!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. Arroz. Mucho arroz. ¡Y bien acompañado! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras."];
-const VO={};let voLoading=null,voSrc=null;
-function loadVoices(){if(voLoading)return voLoading;const a=audio();voLoading=Promise.all(VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej))).then(buf=>{VO[t]=buf;}).catch(()=>{})));return voLoading;}
+const VO={},VOP={};let voSrc=null;
+// descarga los audios nada más cargar la página (no necesita clic); se decodifican al primer clic
+const VO_RAW=VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
+function loadVoices(){const a=audio();VO_LINES.forEach((t,i)=>{if(!VOP[t])VOP[t]=VO_RAW[i].then(b=>b?new Promise((res)=>a.decodeAudioData(b,res,()=>res(null))):null).then(buf=>{if(buf)VO[t]=buf;return buf;});});}
+async function voiceFor(t){if(VO[t])return VO[t];if(!VOP[t])return null;return Promise.race([VOP[t],wait(6000).then(()=>null)]);}
 const sayEl=document.getElementById('say'),bubble=document.getElementById('bubble'),mouth=document.getElementById('mouth'),hostEl=document.getElementById('host');
 const M_OPEN="M66 112 Q80 134 94 112 Q80 116 66 112 Z",M_SMILE="M66 114 Q80 120 94 114 Q80 122 66 114 Z",M_MID="M66 113 Q80 126 94 113 Q80 118 66 113 Z";
 let sayToken=0,mouthTimer=null;
 function talk(on){clearInterval(mouthTimer);if(on){let k=0;mouthTimer=setInterval(()=>{mouth.setAttribute('d',[M_OPEN,M_MID,M_SMILE,M_MID][k++%4]);},110);}else mouth.setAttribute('d',M_SMILE);}
-function say(text,{speak=true,excited=false}={}){
+async function say(text,{speak=true,excited=false}={}){
   const my=++sayToken;
+  if(speak&&!muted&&AC)await voiceFor(text);
+  if(my!==sayToken)return;
   hostEl.classList.toggle('excited',excited);
   bubble.classList.remove('pop','empty');void bubble.offsetWidth;bubble.classList.add('pop');
   sayEl.textContent='';talk(true);
@@ -287,7 +292,6 @@ let opened=false;
 envEl.addEventListener('click',async()=>{
   if(opened)return;opened=true;audio();loadVoices();
   envEl.classList.add('opened');SFX.whoosh();
-  await Promise.race([loadVoices(),wait(1500)]);
   const p0=say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son dos señoras y un perro... ¡pero enloquecen!',{excited:true});
   await wait(4200);
   flash();SFX.boom();
@@ -376,7 +380,7 @@ async function spin(){
   SFX.drumroll(true);
   let stopLines=false;
   const L=(async()=>{for(const l of lines){if(stopLines)break;await say(l,{excited:true});await wait(120);}})();
-  await animate(rot,r1,9000,easeOutQuart);
+  await animate(rot,r1,8000,easeOutQuart);
   stopLines=true;
   await L;
   SFX.drumroll(false);
