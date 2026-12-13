@@ -261,8 +261,8 @@ const SFX={
 };
 
 /* ================= VOICE (ElevenLabs, pregrabada) ================= */
-const VO_LINES=["¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son doce gorilas y un notario... ¡pero enloquecen!", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un misterioso PREMIO SORPRESA que nadie sabe lo que es. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡NO ME LO PUEDO CREER!! ¡¡QUE ALGUIEN LE TRAIGA LAS LLAVES!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡UN CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. ¡Algo muchísimo mejor: cocinar con Borja! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras.", "¡¡PREMIO SORPRESA!! ¿Y qué será el premio sorpresa? ¡Redoble, por favor!"];
-const VO_VER='5';const VO={},VOP={};let voSrc=null;
+const VO_LINES=["¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son doce gorilas y un transexual... ¡pero enloquecen!", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un misterioso PREMIO SORPRESA que nadie sabe lo que es. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡NO ME LO PUEDO CREER!! ¡¡QUE ALGUIEN LE TRAIGA LAS LLAVES!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡UN CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. ¡Algo muchísimo mejor: cocinar con Borja! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras.", "¡¡PREMIO SORPRESA!! ¿Y qué será el premio sorpresa? ¡Redoble, por favor!"];
+const VO_VER='6';const VO={},VOP={};let voSrc=null;
 // descarga los audios nada más cargar la página (no necesita clic); se decodifican al primer clic
 const VO_RAW=VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3?v='+VO_VER).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
 function loadVoices(){const a=audio();VO_LINES.forEach((t,i)=>{if(!VOP[t])VOP[t]=VO_RAW[i].then(b=>b?new Promise((res)=>a.decodeAudioData(b,res,()=>res(null))):null).then(buf=>{if(buf)VO[t]=buf;return buf;});});}
@@ -298,7 +298,7 @@ let opened=false;
 envEl.addEventListener('click',async()=>{
   if(opened)return;opened=true;audio();loadVoices();
   envEl.classList.add('opened');SFX.whoosh();
-  const p0=say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son doce gorilas y un notario... ¡pero enloquecen!',{excited:true});
+  const p0=say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son doce gorilas y un transexual... ¡pero enloquecen!',{excited:true});
   await wait(4200);
   flash();SFX.boom();
   document.getElementById('s-env').classList.add('hidden');
