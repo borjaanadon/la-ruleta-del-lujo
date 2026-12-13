@@ -111,6 +111,7 @@ body.party .beam.c{opacity:.6;animation:sweepC 1.2s ease-in-out infinite alterna
 .bubble::before{content:'';position:absolute;left:-14px;bottom:16px;border:9px solid transparent;border-right:16px solid var(--gold)}
 .bubble::after{content:'';position:absolute;left:-8px;bottom:18px;border:7px solid transparent;border-right:12px solid #fff}
 .bubble .name{display:block;font-family:'Bungee';font-size:.7em;color:var(--pink);letter-spacing:1px;margin-bottom:2px}
+.bubble.empty{opacity:0;transform:scale(.6)}
 .bubble.pop{animation:pop .3s}
 @keyframes pop{0%{transform:scale(.85)}70%{transform:scale(1.04)}}
 #mouth{transition:d .08s}
@@ -208,7 +209,7 @@ body.party .beam.c{opacity:.6;animation:sweepC 1.2s ease-in-out infinite alterna
     <!-- teeth sparkle -->
     <circle cx="108" cy="58" r="0" fill="#fff" id="spark"/>
   </svg>
-  <div class="bubble" id="bubble"><span class="name">RAMÓN FORTUNA · PRESENTADOR</span><span id="say"></span></div>
+  <div class="bubble empty" id="bubble"><span class="name">RAMÓN FORTUNA · PRESENTADOR</span><span id="say"></span></div>
 </div>
 
 <div id="prize">
@@ -254,7 +255,7 @@ const SFX={
 };
 
 /* ================= VOICE (ElevenLabs, pregrabada) ================= */
-const VO_LINES=["¡Lo ha abierto! ¡El público enloquece! Bueno, el público son dos señoras y un perro, pero enloquecen.", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡ENHORABUENA, ERES MILLONARIO!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. Arroz. Mucho arroz. ¡Y bien acompañado! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras."];
+const VO_LINES=["¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son dos señoras y un perro... ¡pero enloquecen!", "Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...", "...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!", "¡GIRA, GIRA, GIRA!", "¡Huele a gasolina de Porsche!", "Hacienda ya se está frotando las manos...", "¡Que no pare! ¡QUE NO PARE!", "¿Otra vez? ¡Me encanta tu optimismo!", "Spoiler: va a salir lo mismo.", "Pero oye, el que la sigue la consigue.", "...o no.", "¡¡¡UN PORSCHE 911!!! ¡¡ENHORABUENA, ERES MILLONARIO!!", "¡¡OTRA VEZ EL PORSCHE!! ¡¡ESTA VEZ SÍ!!", "Eh... un momento... ¿se está moviendo?", "¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.", "Ni Porsche, ni Marbella, ni Rolex. Arroz. Mucho arroz. ¡Y bien acompañado! ¡Un aplauso!", "Te lo dije. El destino es el destino. Y el destino huele a sofrito.", "¿Quieres volver a girar? Adelante. Puedes girar las veces que quieras."];
 const VO={};let voLoading=null,voSrc=null;
 function loadVoices(){if(voLoading)return voLoading;const a=audio();voLoading=Promise.all(VO_LINES.map((t,i)=>fetch('voz/'+String(i).padStart(2,'0')+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej))).then(buf=>{VO[t]=buf;}).catch(()=>{})));return voLoading;}
 const sayEl=document.getElementById('say'),bubble=document.getElementById('bubble'),mouth=document.getElementById('mouth'),hostEl=document.getElementById('host');
@@ -264,7 +265,7 @@ function talk(on){clearInterval(mouthTimer);if(on){let k=0;mouthTimer=setInterva
 function say(text,{speak=true,excited=false}={}){
   const my=++sayToken;
   hostEl.classList.toggle('excited',excited);
-  bubble.classList.remove('pop');void bubble.offsetWidth;bubble.classList.add('pop');
+  bubble.classList.remove('pop','empty');void bubble.offsetWidth;bubble.classList.add('pop');
   sayEl.textContent='';talk(true);
   let spoken=Promise.resolve(),dur=0;
   if(voSrc){try{voSrc.stop();}catch(e){}voSrc=null;}
@@ -282,19 +283,19 @@ const mq=document.getElementById('marq');for(let i=0;i<22;i++)mq.appendChild(doc
 
 /* ================= ENVELOPE ================= */
 const envEl=document.getElementById('env');
-say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! Tienes un sobre a tu nombre. Ábrelo, que no muerde. Creo.',{speak:false});
 let opened=false;
 envEl.addEventListener('click',async()=>{
   if(opened)return;opened=true;audio();loadVoices();
   envEl.classList.add('opened');SFX.whoosh();
   await Promise.race([loadVoices(),wait(1500)]);
-  await Promise.all([say('¡Lo ha abierto! ¡El público enloquece! Bueno, el público son dos señoras y un perro, pero enloquecen.',{excited:true}),wait(2300)]);
+  const p0=say('¡Buenas noches y bienvenido a LA RULETA DEL LUJO! ¡Y nuestro concursante ya ha abierto el sobre! ¡El público enloquece! Bueno, el público son dos señoras y un perro... ¡pero enloquecen!',{excited:true});
+  await wait(4200);
   flash();SFX.boom();
   document.getElementById('s-env').classList.add('hidden');
   const sw=document.getElementById('s-wheel');sw.classList.remove('hidden');sw.classList.add('show');
   document.body.classList.add('party');
   setTimeout(()=>SFX.fanfare(),300);
-  await wait(3200);
+  await Promise.all([p0,wait(3200)]);
   document.body.classList.remove('party');
   await say('Ante ti, la ruleta más cara de la televisión: un Porsche 911, un ático en Marbella, un Rolex Daytona de oro, un yate en Ibiza...');
   await say('...y un curso de cocina con Borja, que está ahí por cumplir el cupo. ¡Pulsa el botón y que decida el destino!');
@@ -373,8 +374,11 @@ async function spin(){
     ? ['¡GIRA, GIRA, GIRA!','¡Huele a gasolina de Porsche!','Hacienda ya se está frotando las manos...','¡Que no pare! ¡QUE NO PARE!']
     : ['¿Otra vez? ¡Me encanta tu optimismo!','Spoiler: va a salir lo mismo.','Pero oye, el que la sigue la consigue.','...o no.'];
   SFX.drumroll(true);
-  const L=(async()=>{for(const l of lines){await say(l,{excited:true});await wait(250);}})();
-  await animate(rot,r1,7600,easeOutQuart);
+  let stopLines=false;
+  const L=(async()=>{for(const l of lines){if(stopLines)break;await say(l,{excited:true});await wait(120);}})();
+  await animate(rot,r1,9000,easeOutQuart);
+  stopLines=true;
+  await L;
   SFX.drumroll(false);
   // fake win
   SFX.sting();hostEl.classList.add('excited');
@@ -393,8 +397,9 @@ async function spin(){
   confettiBurst();
   document.getElementById('stage').classList.add('shake');setTimeout(()=>document.getElementById('stage').classList.remove('shake'),600);
   await say('¡¡¡CURSO DE COCINA CON BORJA!!! ¡El premio gordo! Literalmente: vais a comer muchísimo.',{excited:true});
-  setTimeout(()=>document.getElementById('prize').classList.add('on'),400);
   await say(spins===1?'Ni Porsche, ni Marbella, ni Rolex. Arroz. Mucho arroz. ¡Y bien acompañado! ¡Un aplauso!':'Te lo dije. El destino es el destino. Y el destino huele a sofrito.',{excited:true});
+  await wait(400);
+  document.getElementById('prize').classList.add('on');
   hostEl.classList.remove('excited');document.body.classList.remove('party');
   spinning=false;
 }
